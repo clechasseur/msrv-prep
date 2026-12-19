@@ -8,13 +8,13 @@ A Cargo subcommand useful to prepare for determining/verifying a Rust crate's [M
 
 Via `cargo`:
 
-```sh
+```shell
 cargo install cargo-msrv-prep --locked
 ```
 
 Via [`cargo-binstall`](https://github.com/cargo-bins/cargo-binstall):
 
-```sh
+```shell
 cargo binstall cargo-msrv-prep
 ```
 
@@ -34,20 +34,17 @@ You can visit these tools' GitHub pages to learn how to install them if you do n
 
 Determining a Rust crate's Minimum Supported Rust Version is not so easy.
 The [`cargo-msrv`](https://github.com/foresterre/cargo-msrv) tool is designed for this and allows running a check command (by default `cargo check`) using multiple Rust versions until the MSRV is found.
-However, there are a couple of issues with this:
+However, there's an issue: in order to determine the _true_ MSRV, you need to build with the _minimum_ supported versions of all dependencies (transitively), but this is not the default behaviour of Cargo.
 
-* If your crate has a `rust-version` field, it won't allow `cargo-msrv` to "see" a working lower MSRV.
-* In order to determine the _true_ MSRV, you need to build with the _minimum_ supported versions of all dependencies (transitively), but this is not the default behavior of Cargo.
-
-The second issue can be partially circumvented by using a nifty tool called [`cargo-minimal-versions`](https://github.com/taiki-e/cargo-minimal-versions).
+The issue can be partially circumvented by using a nifty tool called [`cargo-minimal-versions`](https://github.com/taiki-e/cargo-minimal-versions).
 It allows running Cargo commands using the unstable [`-Z minimal-versions`](https://github.com/rust-lang/cargo/issues/5657) option to fetch minimum versions of dependencies.
 By using this, we can run this to determine our crate's true MSRV:
 
-```sh
+```shell
 cargo msrv find -- cargo minimal-versions check --workspace --lib --bins --all-features
 ```
 
-But there remains another issue: some crates specify erroneous minimum versions for their dependencies; the specified minimum versions are actually _too low_ and don't build.
+But then we might hit another issue: some crates specify erroneous minimum versions for their dependencies; the specified minimum versions are actually _too low_ and don't build.
 Sometimes, it's because the minimum specified version of the dependency is old, used to build but no longer builds for various reasons (this can happen when that version of the dependency was created before Rust 1.0, for example).
 Other times, it can be because the crate's author specified a minimum dependency version that _used_ to work but now no longer works because they are using a feature of the dependency introduced later, but because Cargo always pulls the latest version of dependencies, the crate's author didn't notice.
 (This is another good reason why it's a good idea to _check_ that a crate's MSRV remains correct using CI.)
@@ -68,7 +65,7 @@ Running `cargo-msrv-prep` will back up all modified manifests. Another Cargo com
 
 Consequently, you can use this tool to determine the true MSRV of your crate without needing to hack the `Cargo.toml` file by hand by running:
 
-```sh
+```shell
 cargo msrv-prep --workspace
 cargo msrv find -- cargo minimal-versions check --workspace --lib --bins --all-features
 cargo msrv-unprep --workspace
@@ -76,7 +73,7 @@ cargo msrv-unprep --workspace
 
 In order to _validate_ that the MSRV specified in your crate's manifest is correct, you can use `cargo-msrv-prep` like this:
 
-```sh
+```shell
 cargo msrv-prep --workspace
 cargo minimal-versions check --workspace --lib --bins --all-features
 ```
@@ -103,7 +100,7 @@ jobs:
 
       # Nightly toolchain is required for `cargo-minimal-versions` to work
       - name: Install Rust nightly and ${{ matrix.toolchain }}
-        uses: actions-rust-lang/setup-rust-toolchain@150fca883cd4034361b621bd4e6a9d34e5143606 # v1.15.4
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
           toolchain: nightly,${{ matrix.toolchain }}
           cache: false
@@ -111,24 +108,27 @@ jobs:
       # If you want to use the `rust-cache` action, it's probably a good idea to make your cache key
       # conditional on the `msrv-pins.toml` file(s) since they will affect the resulting build
       - name: Rust Cache
-        uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: msrv-pins-files-${{ hashFiles('**/msrv-pins.toml') }}
           cache-on-failure: true
 
       - name: Setup cargo-binstall
-        uses: cargo-bins/cargo-binstall@v1.17.9
+        uses: cargo-bins/cargo-binstall@v1.21.1
         with:
-          version: v1.17.9
+          version: v1.21.1
 
       - name: Install required tools
-        uses: clechasseur/rs-cargo@v5.0.3
+        uses: clechasseur/rs-cargo@v5.1.3
         with:
           command: binstall
-          args: -y cargo-hack@0.6.44 cargo-minimal-versions@0.1.37 cargo-msrv-prep@2.1.2
+          args: -y cargo-hack@0.6.45 cargo-minimal-versions@0.1.37 cargo-msrv-prep@2.1.2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # Note: since `cargo-msrv-prep` only works with Rust 1.71+, if you are checking against
+      # an older version of Rust, you will have to run `cargo-msrv-prep` using another version,
+      # like Stable or Nightly.
       - name: Run checks using cargo-minimal-versions
         run: |
           cargo msrv-prep --workspace
@@ -138,4 +138,4 @@ jobs:
 ## MSRV of `cargo-msrv-prep`
 
 The MSRV of the `cargo-msrv-prep` tool is Rust **1.86.0**.
-This is only important when installing from source (e.g. with `cargo install`) however, since the executable will then work with older Rust versions.
+The `cargo-msrv-prep` and `cargo-msrv-unprep` executables themselves will work with Rust **1.71.0** or later.
