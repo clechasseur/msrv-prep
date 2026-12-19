@@ -75,7 +75,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ ubuntu-26.04, macos-26, windows-2025 ]
-        toolchain: [ 1.85.1 ]
+        toolchain: [ 1.86.0 ]
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout code
