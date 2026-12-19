@@ -122,12 +122,12 @@ jobs:
         uses: clechasseur/rs-cargo@v5.1.3
         with:
           command: binstall
-          args: -y cargo-hack@0.6.45 cargo-minimal-versions@0.1.37 cargo-msrv-prep@2.1.2
+          args: -y cargo-hack@0.6.45 cargo-minimal-versions@0.1.37 cargo-msrv-prep@3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # Note: since `cargo-msrv-prep` only works with Rust 1.71+, if you are checking against
-      # an older version of Rust, you will have to run `cargo-msrv-prep` using another version,
+      # an older version of Rust, you will have to run `cargo-msrv-prep` using another toolchain,
       # like Stable or Nightly.
       - name: Run checks using cargo-minimal-versions
         run: |
